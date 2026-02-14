@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CastGuessr - Daily Movie Challenge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+:root {
+    --bg-primary: #0a0a0a;
+    --bg-secondary: #1a1a1a;
+    --bg-tertiary: #2a2a2a;
+    --accent: #ff69b4;
+    --accent-glow: rgba(255, 105, 180, 0.15);
+    --text-primary: #f5f5f5;
+    --text-secondary: #b0b0b0;
+    --text-tertiary: #808080;
+    --border: #333333;
+    --success: #4ade80;
+    --error: #ef4444;
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Grain texture overlay */
+.grain-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.03;
+    z-index: 1;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='4' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+.app-container {
+    position: relative;
+    z-index: 2;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+/* Header */
+.main-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 40px 0 60px;
+    border-bottom: 2px solid var(--border);
+    position: relative;
+}
+
+.main-header::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 120px;
+    height: 2px;
+    background: var(--accent);
+}
+
+.header-content {
+    flex: 1;
+}
+
+.site-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 3.5rem;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    margin-bottom: 4px;
+    background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.site-subtitle {
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.stats-btn {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.stats-btn:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+
+/* Game Container */
+.game-container {
+    padding: 40px 0;
+}
+
+.game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.date-display {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    font-weight: 500;
+}
+
+.attempts-display {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-secondary);
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+}
+
+.attempts-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+}
+
+.attempts-count {
+    font-weight: 600;
+    color: var(--accent);
+}
+
+/* Cast Grid */
+.cast-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 40px;
+    min-height: 300px;
+}
+
+.cast-member {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    padding: 20px 24px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 0;
+    transform: translateX(-20px);
+    animation: slideIn 0.4s ease forwards;
+}
+
+@keyframes slideIn {
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.cast-member:hover {
+    border-color: var(--accent);
+    background: var(--bg-tertiary);
+    transform: translateX(4px);
+}
+
+.cast-number {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--bg-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+
+.cast-name {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: 0.02em;
+}
+
+/* Guess Section */
+.guess-section {
+    margin-top: 40px;
+}
+
+.message {
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-weight: 500;
+    font-size: 0.95rem;
+    display: none;
+    border: 1px solid;
+    animation: messageSlide 0.3s ease;
+}
+
+@keyframes messageSlide {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.message.show {
+    display: block;
+}
+
+.message.success {
+    background: rgba(74, 222, 128, 0.1);
+    border-color: var(--success);
+    color: var(--success);
+}
+
+.message.error {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.input-container {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    position: relative;
+}
+
+.guess-input {
+    flex: 1;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    color: var(--text-primary);
+    padding: 18px 20px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+.guess-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--bg-tertiary);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.guess-input::placeholder {
+    color: var(--text-tertiary);
+}
+
+.input-hint {
+    text-align: center;
+    color: var(--text-tertiary);
+    font-size: 0.85rem;
+    margin-top: 12px;
+    font-style: italic;
+}
+
+.autocomplete-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 68px;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 100;
+    display: none;
+    margin-top: -8px;
+}
+
+.autocomplete-dropdown.show {
+    display: block;
+}
+
+.autocomplete-item {
+    padding: 14px 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: var(--text-primary);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.95rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.autocomplete-item:last-child {
+    border-bottom: none;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item.selected {
+    background: var(--bg-tertiary);
+    color: var(--accent);
+}
+
+.autocomplete-item .movie-year {
+    color: var(--text-tertiary);
+    font-size: 0.85rem;
+    margin-left: 8px;
+}
+
+.autocomplete-hint {
+    padding: 14px 20px;
+    color: var(--text-tertiary);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    text-align: center;
+    font-style: italic;
+}
+
+.submit-btn {
+    width: 56px;
+    height: 56px;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: var(--bg-primary);
+    font-size: 1.5rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.submit-btn:hover {
+    background: #ff85c8;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255, 105, 180, 0.3);
+}
+
+.submit-btn:active {
+    transform: translateY(0);
+}
+
+.reveal-btn {
+    width: 100%;
+    background: transparent;
+    border: 2px solid var(--border);
+    color: var(--text-secondary);
+    padding: 14px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 500;
+}
+
+.reveal-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-glow);
+}
+
+.reveal-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    border-color: var(--border);
+    color: var(--text-tertiary);
+}
+
+.reveal-btn:disabled:hover {
+    background: transparent;
+}
+
+.button-row-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+}
+
+.give-up-btn {
+    width: 100%;
+    background: transparent;
+    border: 2px solid var(--error);
+    color: var(--error);
+    padding: 14px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 500;
+}
+
+.give-up-btn:hover {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.give-up-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    border-color: var(--border);
+    color: var(--text-tertiary);
+}
+
+.give-up-btn:disabled:hover {
+    background: transparent;
+}
+
+/* Modal */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+}
+
+.modal.show {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal-content {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px;
+    max-width: 500px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+    animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 2rem;
+    cursor: pointer;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+}
+
+.close-btn:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.stat-box {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    padding: 24px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+    line-height: 1;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+}
+
+/* Next Movie Section */
+.next-movie {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    padding: 24px;
+    border-radius: 8px;
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.next-movie h3 {
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    margin-bottom: 12px;
+    font-weight: 500;
+}
+
+.countdown {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+}
+
+/* Distribution */
+.distribution {
+    margin-top: 32px;
+}
+
+.distribution h3 {
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    margin-bottom: 16px;
+    font-weight: 500;
+}
+
+.distribution-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.distribution-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bar-label {
+    width: 20px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.bar-container {
+    flex: 1;
+    height: 32px;
+    background: var(--bg-primary);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.bar-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.6s ease;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 8px;
+}
+
+.bar-count {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--bg-primary);
+}
+
+/* Results Modal */
+.results-body {
+    text-align: center;
+}
+
+.movie-reveal {
+    margin-bottom: 32px;
+    padding: 24px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+}
+
+.movie-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+}
+
+.movie-details {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.result-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.result-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--bg-tertiary);
+    border-radius: 6px;
+}
+
+.result-label {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.result-value {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.share-btn {
+    width: 100%;
+    background: var(--accent);
+    border: none;
+    color: var(--bg-primary);
+    padding: 16px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.share-btn:hover {
+    background: #ff85c8;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255, 105, 180, 0.3);
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+    .app-container {
+        padding: 16px;
+    }
+
+    .site-title {
+        font-size: 2.5rem;
+    }
+
+    .main-header {
+        padding: 24px 0 40px;
+    }
+
+    .game-header {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+    }
+
+    .cast-member {
+        padding: 16px;
+    }
+
+    .modal-content {
+        padding: 28px 24px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .stat-number {
+        font-size: 2rem;
+    }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-tertiary);
+}
+
+</style>
+</head>
+<body>
+    <div class="grain-overlay"></div>
+    
+    <div class="app-container">
+        <!-- Header -->
+        <header class="main-header">
+            <div class="header-content">
+                <h1 class="site-title">CastGuessr</h1>
+                <p class="site-subtitle">Daily Movie Challenge - for Lucia</p>
+            </div>
+            <button class="stats-btn" id="statsBtn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+            </button>
+        </header>
+
+        <!-- Main Game -->
+        <main class="game-container" id="gameContainer">
+            <div class="game-header">
+                <div class="date-display" id="dateDisplay"></div>
+                <div class="attempts-display" id="attemptsDisplay">
+                    <span class="attempts-label">Attempts:</span>
+                    <span class="attempts-count">0/10</span>
+                </div>
+            </div>
+
+            <div class="cast-grid" id="castGrid">
+                <!-- Cast members will be added here -->
+            </div>
+
+            <div class="guess-section">
+                <div class="message" id="messageBox"></div>
+                
+                <div class="input-container">
+                    <input 
+                        type="text" 
+                        id="guessInput" 
+                        class="guess-input"
+                        placeholder="Type any movie title..."
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
+                    <button class="submit-btn" id="submitBtn">
+                        <span>→</span>
+                    </button>
+                </div>
+                
+                <p class="input-hint">💡 Suggestions will appear as you type, but you can enter any title</p>
+
+                <div class="button-row-two">
+                    <button class="reveal-btn" id="revealBtn">
+                        <span>Reveal Next Actor</span>
+                    </button>
+                    <button class="give-up-btn" id="giveUpBtn">
+                        <span>Give Up</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Stats Modal -->
+        <div class="modal" id="statsModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Your Statistics</h2>
+                    <button class="close-btn" id="closeStatsBtn">×</button>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-number" id="totalGames">0</div>
+                        <div class="stat-label">Played</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="winRate">0%</div>
+                        <div class="stat-label">Win Rate</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="currentStreak">0</div>
+                        <div class="stat-label">Current Streak</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="maxStreak">0</div>
+                        <div class="stat-label">Max Streak</div>
+                    </div>
+                </div>
+
+                <div class="next-movie" id="nextMovieSection">
+                    <h3>Next Movie In</h3>
+                    <div class="countdown" id="countdown">--:--:--</div>
+                </div>
+
+                <div class="distribution">
+                    <h3>Guess Distribution</h3>
+                    <div class="distribution-bars" id="distributionBars"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Modal -->
+        <div class="modal" id="resultsModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="resultsTitle">Congratulations!</h2>
+                </div>
+                <div class="results-body">
+                    <div class="movie-reveal">
+                        <div class="movie-title" id="movieTitle"></div>
+                        <div class="movie-details" id="movieDetails"></div>
+                    </div>
+                    <div class="result-stats">
+                        <div class="result-stat">
+                            <span class="result-label">Attempts Used:</span>
+                            <span class="result-value" id="attemptsUsed"></span>
+                        </div>
+                        <div class="result-stat">
+                            <span class="result-label">Actors Revealed:</span>
+                            <span class="result-value" id="actorsRevealed"></span>
+                        </div>
+                    </div>
+                    <div class="next-movie" id="nextMovieSection2">
+                        <h3>Next Movie In</h3>
+                        <div class="countdown" id="countdown2">--:--:--</div>
+                    </div>
+                    <button class="share-btn" id="shareBtn">Share Results</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+// Movie Database - Generated from Letterboxd 5-star films
+// Total movies: 49
+// Generated automatically
+
+const MOVIES_DATA = [
+    {
+        "title": "Anora",
+        "cast": [
+            "Mikey Madison",
+            "Mark Eydelshteyn",
+            "Yura Borisov",
+            "Karren Karagulian",
+            "Vache Tovmasyan"
+        ],
+        "genre": "comedy",
+        "decade": "2020s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "Parasite",
+        "cast": [
+            "Song Kang-ho",
+            "Lee Sun-kyun",
+            "Cho Yeo-jeong",
+            "Choi Woo-shik",
+            "Park So-dam"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "Midsommar",
+        "cast": [
+            "Florence Pugh",
+            "Jack Reynor",
+            "Will Poulter",
+            "William Jackson Harper",
+            "Vilhelm Blomgren"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "The Substance",
+        "cast": [
+            "Demi Moore",
+            "Margaret Qualley",
+            "Dennis Quaid",
+            "Edward Hamilton-Clark",
+            "Gore Abrams"
+        ],
+        "genre": "drama",
+        "decade": "2020s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "Barbie",
+        "cast": [
+            "Margot Robbie",
+            "Ryan Gosling",
+            "Will Ferrell",
+            "America Ferrera",
+            "Kate McKinnon"
+        ],
+        "genre": "comedy",
+        "decade": "2020s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "Chernobyl",
+        "cast": [
+            "Jared Harris",
+            "Stellan Skarsgård",
+            "Emily Watson",
+            "Paul Ritter",
+            "Jessie Buckley"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "Bodies Bodies Bodies",
+        "cast": [
+            "Amandla Stenberg",
+            "Maria Bakalova",
+            "Myha'la",
+            "Rachel Sennott",
+            "Chase Sui Wonders"
+        ],
+        "genre": "comedy",
+        "decade": "2020s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "Sense8",
+        "cast": [
+            "Bae Doona",
+            "Jamie Clayton",
+            "Tina Desai",
+            "Miguel Ángel Silvestre",
+            "Max Riemelt"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "Room",
+        "cast": [
+            "Brie Larson",
+            "Jacob Tremblay",
+            "Joan Allen",
+            "Sean Bridgers",
+            "William H. Macy"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "The Hunger Games: Catching Fire",
+        "cast": [
+            "Jennifer Lawrence",
+            "Josh Hutcherson",
+            "Liam Hemsworth",
+            "Woody Harrelson",
+            "Donald Sutherland"
+        ],
+        "genre": "action",
+        "decade": "2010s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Little Miss Sunshine",
+        "cast": [
+            "Abigail Breslin",
+            "Greg Kinnear",
+            "Paul Dano",
+            "Alan Arkin",
+            "Toni Collette"
+        ],
+        "genre": "comedy",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Corpse Bride",
+        "cast": [
+            "Johnny Depp",
+            "Helena Bonham Carter",
+            "Emily Watson",
+            "Tracey Ullman",
+            "Paul Whitehouse"
+        ],
+        "genre": "animation",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Howl's Moving Castle",
+        "cast": [
+            "Chieko Baisho",
+            "Takuya Kimura",
+            "Akihiro Miwa",
+            "Tatsuya Gashuin",
+            "Ryunosuke Kamiki"
+        ],
+        "genre": "action",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Amélie",
+        "cast": [
+            "Audrey Tautou",
+            "Mathieu Kassovitz",
+            "Rufus",
+            "Lorella Cravotta",
+            "Serge Merlin"
+        ],
+        "genre": "comedy",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Scary Movie",
+        "cast": [
+            "Anna Faris",
+            "Jon Abrahams",
+            "Marlon Wayans",
+            "Carmen Electra",
+            "Shannon Elizabeth"
+        ],
+        "genre": "comedy",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "But I'm a Cheerleader",
+        "cast": [
+            "Natasha Lyonne",
+            "Clea DuVall",
+            "RuPaul",
+            "Cathy Moriarty",
+            "Mink Stole"
+        ],
+        "genre": "comedy",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "The Rocky Horror Picture Show",
+        "cast": [
+            "Tim Curry",
+            "Susan Sarandon",
+            "Barry Bostwick",
+            "Richard O'Brien",
+            "Patricia Quinn"
+        ],
+        "genre": "comedy",
+        "decade": "1970s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "Drop Dead Gorgeous",
+        "cast": [
+            "Kirsten Dunst",
+            "Ellen Barkin",
+            "Allison Janney",
+            "Denise Richards",
+            "Kirstie Alley"
+        ],
+        "genre": "comedy",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "Fear and Loathing in Las Vegas",
+        "cast": [
+            "Johnny Depp",
+            "Benicio del Toro",
+            "Tobey Maguire",
+            "Ellen Barkin",
+            "Gary Busey"
+        ],
+        "genre": "action",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "Léon: The Professional",
+        "cast": [
+            "Jean Reno",
+            "Gary Oldman",
+            "Natalie Portman",
+            "Danny Aiello",
+            "Peter Appel"
+        ],
+        "genre": "action",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "Fried Green Tomatoes",
+        "cast": [
+            "Kathy Bates",
+            "Jessica Tandy",
+            "Mary Stuart Masterson",
+            "Mary-Louise Parker",
+            "Cicely Tyson"
+        ],
+        "genre": "comedy",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "The Aristocats",
+        "cast": [
+            "Phil Harris",
+            "Eva Gabor",
+            "Sterling Holloway",
+            "Scatman Crothers",
+            "Paul Winchell"
+        ],
+        "genre": "action",
+        "decade": "1970s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "How the Grinch Stole Christmas",
+        "cast": [
+            "Jim Carrey",
+            "Taylor Momsen",
+            "Jeffrey Tambor",
+            "Christine Baranski",
+            "Bill Irwin"
+        ],
+        "genre": "comedy",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Modern Family",
+        "cast": [
+            "Ed O'Neill",
+            "Sofía Vergara",
+            "Julie Bowen",
+            "Ty Burrell",
+            "Jesse Tyler Ferguson"
+        ],
+        "genre": "comedy",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Hereditary",
+        "cast": [
+            "Toni Collette",
+            "Alex Wolff",
+            "Milly Shapiro",
+            "Ann Dowd",
+            "Gabriel Byrne"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "easy"
+    },
+    {
+        "title": "The Grand Budapest Hotel",
+        "cast": [
+            "Ralph Fiennes",
+            "F. Murray Abraham",
+            "Mathieu Amalric",
+            "Adrien Brody",
+            "Willem Dafoe"
+        ],
+        "genre": "action",
+        "decade": "2010s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "The Tale of Princess Kaguya",
+        "cast": [
+            "Aki Asakura",
+            "Kengo Kora",
+            "Takeo Chii",
+            "Nobuko Miyamoto",
+            "Atsuko Takahata"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Snowpiercer",
+        "cast": [
+            "Chris Evans",
+            "Song Kang-ho",
+            "Tilda Swinton",
+            "Jamie Bell",
+            "Octavia Spencer"
+        ],
+        "genre": "action",
+        "decade": "2010s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Les Misérables",
+        "cast": [
+            "Hugh Jackman",
+            "Russell Crowe",
+            "Anne Hathaway",
+            "Amanda Seyfried",
+            "Sacha Baron Cohen"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "The Help",
+        "cast": [
+            "Emma Stone",
+            "Viola Davis",
+            "Octavia Spencer",
+            "Bryce Dallas Howard",
+            "Jessica Chastain"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Black Swan",
+        "cast": [
+            "Natalie Portman",
+            "Mila Kunis",
+            "Vincent Cassel",
+            "Barbara Hershey",
+            "Winona Ryder"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Gone Girl",
+        "cast": [
+            "Ben Affleck",
+            "Rosamund Pike",
+            "Neil Patrick Harris",
+            "Tyler Perry",
+            "Carrie Coon"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "The Imitation Game",
+        "cast": [
+            "Benedict Cumberbatch",
+            "Keira Knightley",
+            "Matthew Goode",
+            "Rory Kinnear",
+            "Allen Leech"
+        ],
+        "genre": "drama",
+        "decade": "2010s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Coraline",
+        "cast": [
+            "Dakota Fanning",
+            "Teri Hatcher",
+            "Jennifer Saunders",
+            "Dawn French",
+            "Keith David"
+        ],
+        "genre": "drama",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Slumdog Millionaire",
+        "cast": [
+            "Dev Patel",
+            "Freida Pinto",
+            "Saurabh Shukla",
+            "Anil Kapoor",
+            "Irrfan Khan"
+        ],
+        "genre": "drama",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Shrek 2",
+        "cast": [
+            "Mike Myers",
+            "Eddie Murphy",
+            "Cameron Diaz",
+            "Julie Andrews",
+            "Antonio Banderas"
+        ],
+        "genre": "action",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Thirteen",
+        "cast": [
+            "Evan Rachel Wood",
+            "Holly Hunter",
+            "Nikki Reed",
+            "Jeremy Sisto",
+            "Brady Corbet"
+        ],
+        "genre": "drama",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Moulin Rouge!",
+        "cast": [
+            "Nicole Kidman",
+            "Ewan McGregor",
+            "John Leguizamo",
+            "Jim Broadbent",
+            "Richard Roxburgh"
+        ],
+        "genre": "drama",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Charlie's Angels",
+        "cast": [
+            "Cameron Diaz",
+            "Drew Barrymore",
+            "Lucy Liu",
+            "Bill Murray",
+            "Sam Rockwell"
+        ],
+        "genre": "action",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Sleepy Hollow",
+        "cast": [
+            "Johnny Depp",
+            "Christina Ricci",
+            "Miranda Richardson",
+            "Michael Gambon",
+            "Casper Van Dien"
+        ],
+        "genre": "thriller",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "The Hangover",
+        "cast": [
+            "Bradley Cooper",
+            "Ed Helms",
+            "Zach Galifianakis",
+            "Justin Bartha",
+            "Heather Graham"
+        ],
+        "genre": "comedy",
+        "decade": "2000s",
+        "difficulty": "medium"
+    },
+    {
+        "title": "Life is Beautiful",
+        "cast": [
+            "Roberto Benigni",
+            "Nicoletta Braschi",
+            "Giorgio Cantarini",
+            "Giustino Durano",
+            "Sergio Bini Bustric"
+        ],
+        "genre": "comedy",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "Perfect Blue",
+        "cast": [
+            "Junko Iwao",
+            "Rica Matsumoto",
+            "Shinpachi Tsuji",
+            "Masaaki Okura",
+            "Yōsuke Akimoto"
+        ],
+        "genre": "thriller",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "Jumanji",
+        "cast": [
+            "Robin Williams",
+            "Kirsten Dunst",
+            "Bonnie Hunt",
+            "Jonathan Hyde",
+            "Bradley Pierce"
+        ],
+        "genre": "action",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "The Lion King",
+        "cast": [
+            "Matthew Broderick",
+            "Jeremy Irons",
+            "James Earl Jones",
+            "Moira Kelly",
+            "Nathan Lane"
+        ],
+        "genre": "action",
+        "decade": "1990s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "Who Framed Roger Rabbit",
+        "cast": [
+            "Bob Hoskins",
+            "Christopher Lloyd",
+            "Joanna Cassidy",
+            "Charles Fleischer",
+            "Stubby Kaye"
+        ],
+        "genre": "action",
+        "decade": "1980s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "Stand by Me",
+        "cast": [
+            "Wil Wheaton",
+            "River Phoenix",
+            "Corey Feldman",
+            "Jerry O'Connell",
+            "Kiefer Sutherland"
+        ],
+        "genre": "action",
+        "decade": "1980s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "Gremlins",
+        "cast": [
+            "Zach Galligan",
+            "Phoebe Cates",
+            "Hoyt Axton",
+            "John Louie",
+            "Keye Luke"
+        ],
+        "genre": "comedy",
+        "decade": "1980s",
+        "difficulty": "hard"
+    },
+    {
+        "title": "The Godfather",
+        "cast": [
+            "Marlon Brando",
+            "Al Pacino",
+            "James Caan",
+            "Robert Duvall",
+            "Diane Keaton"
+        ],
+        "genre": "drama",
+        "decade": "1970s",
+        "difficulty": "hard"
+    }
+];
+
+
+// Check if MOVIES_DATA is available immediately
+
+// Daily Movie Challenge App
+const state = {
+    todayMovie: null,
+    revealedActors: 1,
+    attempts: 0,
+    maxAttempts: 10,
+    gameComplete: false,
+    won: false,
+    selectedIndex: -1,
+    stats: {
+        gamesPlayed: 0,
+        gamesWon: 0,
+        currentStreak: 0,
+        maxStreak: 0,
+        guessDistribution: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] // attempts 1-10
+    }
+};
+
+// DOM Elements
+const elements = {
+    dateDisplay: document.getElementById('dateDisplay'),
+    attemptsDisplay: document.querySelector('.attempts-count'),
+    castGrid: document.getElementById('castGrid'),
+    guessInput: document.getElementById('guessInput'),
+    submitBtn: document.getElementById('submitBtn'),
+    revealBtn: document.getElementById('revealBtn'),
+    giveUpBtn: document.getElementById('giveUpBtn'),
+    messageBox: document.getElementById('messageBox'),
+    autocompleteDropdown: document.getElementById('autocompleteDropdown'),
+    
+    // Stats Modal
+    statsBtn: document.getElementById('statsBtn'),
+    statsModal: document.getElementById('statsModal'),
+    closeStatsBtn: document.getElementById('closeStatsBtn'),
+    totalGames: document.getElementById('totalGames'),
+    winRate: document.getElementById('winRate'),
+    currentStreak: document.getElementById('currentStreak'),
+    maxStreak: document.getElementById('maxStreak'),
+    distributionBars: document.getElementById('distributionBars'),
+    countdown: document.getElementById('countdown'),
+    countdown2: document.getElementById('countdown2'),
+    
+    // Results Modal
+    resultsModal: document.getElementById('resultsModal'),
+    resultsTitle: document.getElementById('resultsTitle'),
+    movieTitle: document.getElementById('movieTitle'),
+    movieDetails: document.getElementById('movieDetails'),
+    attemptsUsed: document.getElementById('attemptsUsed'),
+    actorsRevealed: document.getElementById('actorsRevealed'),
+    shareBtn: document.getElementById('shareBtn')
+};
+
+// Initialize app
+function init() {
+    
+    // Check if movies data exists
+    if (typeof MOVIES_DATA === 'undefined' || !MOVIES_DATA || MOVIES_DATA.length === 0) {
+        showMessage('error', 'No movies available. Please add movie data.');
+        return;
+    }
+    
+    
+    loadStats();
+    const todayMovie = getTodayMovie();
+    
+    if (!todayMovie) {
+        showMessage('error', 'Error loading today\'s movie.');
+        return;
+    }
+    
+    
+    state.todayMovie = todayMovie;
+    
+    // Check if already played today
+    const lastPlayed = localStorage.getItem('castguessr_lastPlayed');
+    const today = getDateString();
+    
+    
+    if (lastPlayed === today) {
+        loadSavedGame();
+        if (state.gameComplete) {
+            showResultsModal();
+        }
+    }
+    
+    displayDate();
+    displayCast();
+    updateAttemptsDisplay();
+    setupEventListeners();
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+    
+}
+
+// Get today's movie (deterministic based on date)
+function getTodayMovie() {
+    if (!MOVIES_DATA || MOVIES_DATA.length === 0) {
+        return null;
+    }
+    
+    const today = new Date();
+    const start = new Date('2025-01-01');
+    const daysSinceStart = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+    const index = daysSinceStart % MOVIES_DATA.length;
+    
+    return MOVIES_DATA[index];
+}
+
+// Get date string in YYYY-MM-DD format
+function getDateString() {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+}
+
+// Display current date
+function displayDate() {
+    const today = new Date();
+    const options = { month: 'long', day: 'numeric', year: 'numeric' };
+    elements.dateDisplay.textContent = today.toLocaleDateString('en-US', options);
+}
+
+// Display cast members
+function displayCast() {
+    
+    elements.castGrid.innerHTML = '';
+    
+    if (!state.todayMovie) {
+        elements.castGrid.innerHTML = '<p style="color: red;">Error: No movie loaded</p>';
+        return;
+    }
+    
+    if (!state.todayMovie.cast) {
+        elements.castGrid.innerHTML = '<p style="color: red;">Error: Movie has no cast</p>';
+        return;
+    }
+    
+    
+    for (let i = 0; i < state.revealedActors && i < state.todayMovie.cast.length; i++) {
+        
+        const div = document.createElement('div');
+        div.className = 'cast-member';
+        div.style.animationDelay = `${i * 0.1}s`;
+        
+        const actorName = state.todayMovie.cast[i];
+        
+        div.innerHTML = `
+            <div class="cast-number">${i + 1}</div>
+            <div class="cast-name">${actorName}</div>
+        `;
+        
+        elements.castGrid.appendChild(div);
+    }
+    
+}
+
+// Update attempts display
+function updateAttemptsDisplay() {
+    elements.attemptsDisplay.textContent = `${state.attempts}/${state.maxAttempts}`;
+}
+
+// Setup event listeners
+function setupEventListeners() {
+    
+    // Submit button
+    elements.submitBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        submitGuess();
+    });
+    
+    elements.revealBtn.addEventListener('click', revealNextActor);
+    elements.giveUpBtn.addEventListener('click', giveUp);
+    
+    // Input with autocomplete
+    elements.guessInput.addEventListener('input', handleInput);
+    elements.guessInput.addEventListener('keydown', handleKeyDown);
+    elements.guessInput.addEventListener('blur', () => {
+        setTimeout(() => {
+            elements.autocompleteDropdown.classList.remove('show');
+            state.selectedIndex = -1;
+        }, 200);
+    });
+    elements.guessInput.addEventListener('focus', () => {
+        if (elements.guessInput.value.length >= 2) {
+            handleInput({ target: elements.guessInput });
+        }
+    });
+    
+    // Stats modal
+    elements.statsBtn.addEventListener('click', () => {
+        showStatsModal();
+    });
+    elements.closeStatsBtn.addEventListener('click', () => {
+        elements.statsModal.classList.remove('show');
+    });
+    
+    // Share button
+    elements.shareBtn.addEventListener('click', shareResults);
+    
+    // Close modals on outside click
+    elements.statsModal.addEventListener('click', (e) => {
+        if (e.target === elements.statsModal) {
+            elements.statsModal.classList.remove('show');
+        }
+    });
+    elements.resultsModal.addEventListener('click', (e) => {
+        if (e.target === elements.resultsModal) {
+            elements.resultsModal.classList.remove('show');
+        }
+    });
+    
+}
+
+// Give up and reveal answer
+function giveUp() {
+    if (state.gameComplete) return;
+    
+    
+    // Mark as game over (loss)
+    state.gameComplete = true;
+    state.won = false;
+    
+    // Update stats
+    state.stats.gamesPlayed++;
+    state.stats.currentStreak = 0;
+    
+    saveStats();
+    saveGame();
+    
+    showMessage('error', `The movie was "${state.todayMovie.title}"`);
+    
+    elements.guessInput.disabled = true;
+    elements.submitBtn.disabled = true;
+    elements.revealBtn.disabled = true;
+    elements.giveUpBtn.disabled = true;
+    
+    setTimeout(() => {
+        showResultsModal();
+    }, 2500);
+}
+
+// Handle input for autocomplete
+function handleInput(e) {
+    const value = e.target.value.trim();
+    
+    if (value.length < 2) {
+        elements.autocompleteDropdown.classList.remove('show');
+        return;
+    }
+    
+    const matches = MOVIES_DATA.filter(movie => 
+        movie.title.toLowerCase().includes(value.toLowerCase())
+    ).slice(0, 5);
+    
+    elements.autocompleteDropdown.innerHTML = '';
+    
+    if (matches.length === 0) {
+        // Show a hint that they can still submit
+        const div = document.createElement('div');
+        div.className = 'autocomplete-hint';
+        div.textContent = '💡 No matches - press Enter to try anyway';
+        elements.autocompleteDropdown.appendChild(div);
+        elements.autocompleteDropdown.classList.add('show');
+        state.selectedIndex = -1;
+        return;
+    }
+    
+    matches.forEach((movie, index) => {
+        const div = document.createElement('div');
+        div.className = 'autocomplete-item';
+        div.textContent = movie.title;
+        div.addEventListener('click', () => {
+            elements.guessInput.value = movie.title;
+            elements.autocompleteDropdown.classList.remove('show');
+            elements.guessInput.focus();
+        });
+        elements.autocompleteDropdown.appendChild(div);
+    });
+    
+    elements.autocompleteDropdown.classList.add('show');
+    state.selectedIndex = -1;
+}
+
+// Handle keyboard navigation
+function handleKeyDown(e) {
+    const dropdown = elements.autocompleteDropdown;
+    const isDropdownVisible = dropdown.classList.contains('show');
+    const items = dropdown.querySelectorAll('.autocomplete-item');
+    
+    if (e.key === 'ArrowDown' && isDropdownVisible && items.length > 0) {
+        e.preventDefault();
+        state.selectedIndex = Math.min(state.selectedIndex + 1, items.length - 1);
+        updateSelectedItem(items);
+    } else if (e.key === 'ArrowUp' && isDropdownVisible && items.length > 0) {
+        e.preventDefault();
+        state.selectedIndex = Math.max(state.selectedIndex - 1, -1);
+        updateSelectedItem(items);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (isDropdownVisible && state.selectedIndex >= 0 && items[state.selectedIndex]) {
+            // Select from dropdown
+            elements.guessInput.value = items[state.selectedIndex].textContent;
+            elements.autocompleteDropdown.classList.remove('show');
+            state.selectedIndex = -1;
+        } else {
+            // Submit guess
+            elements.autocompleteDropdown.classList.remove('show');
+            submitGuess();
+        }
+    } else if (e.key === 'Escape') {
+        elements.autocompleteDropdown.classList.remove('show');
+        state.selectedIndex = -1;
+    }
+}
+
+// Update selected autocomplete item
+function updateSelectedItem(items) {
+    items.forEach((item, index) => {
+        if (index === state.selectedIndex) {
+            item.classList.add('selected');
+            item.scrollIntoView({ block: 'nearest' });
+        } else {
+            item.classList.remove('selected');
+        }
+    });
+}
+
+// Submit guess
+function submitGuess() {
+    
+    if (state.gameComplete) {
+        return;
+    }
+    
+    const guess = elements.guessInput.value.trim();
+    if (!guess) {
+        elements.guessInput.focus();
+        return;
+    }
+    
+    
+    state.attempts++;
+    updateAttemptsDisplay();
+    
+    const normalizedGuess = normalizeTitle(guess);
+    const normalizedTitle = normalizeTitle(state.todayMovie.title);
+    
+    
+    if (normalizedGuess === normalizedTitle) {
+        // Correct!
+        state.won = true;
+        state.gameComplete = true;
+        
+        // Update stats
+        state.stats.gamesPlayed++;
+        state.stats.gamesWon++;
+        state.stats.currentStreak++;
+        state.stats.maxStreak = Math.max(state.stats.maxStreak, state.stats.currentStreak);
+        state.stats.guessDistribution[state.attempts - 1]++;
+        
+        saveStats();
+        saveGame();
+        
+        showMessage('success', `🎉 Correct! The movie is "${state.todayMovie.title}"`);
+        
+        elements.guessInput.disabled = true;
+        elements.submitBtn.disabled = true;
+        elements.revealBtn.disabled = true;
+        
+        setTimeout(() => {
+            showResultsModal();
+        }, 2000);
+    } else {
+        // Incorrect
+        if (state.attempts >= state.maxAttempts) {
+            // Game over
+            state.gameComplete = true;
+            state.won = false;
+            
+            // Update stats
+            state.stats.gamesPlayed++;
+            state.stats.currentStreak = 0;
+            
+            saveStats();
+            saveGame();
+            
+            showMessage('error', `Game Over! The movie was "${state.todayMovie.title}"`);
+            
+            elements.guessInput.disabled = true;
+            elements.submitBtn.disabled = true;
+            elements.revealBtn.disabled = true;
+            
+            setTimeout(() => {
+                showResultsModal();
+            }, 2500);
+        } else {
+            showMessage('error', '❌ Incorrect. Try again!');
+            elements.guessInput.value = '';
+            elements.guessInput.focus();
+        }
+    }
+}
+
+// Reveal next actor
+function revealNextActor() {
+    if (state.gameComplete || state.revealedActors >= state.todayMovie.cast.length) {
+        return;
+    }
+    
+    state.revealedActors++;
+    displayCast();
+    saveGame();
+    
+    if (state.revealedActors >= state.todayMovie.cast.length) {
+        elements.revealBtn.disabled = true;
+    }
+}
+
+// Normalize title for comparison
+function normalizeTitle(title) {
+    return title.toLowerCase()
+        .replace(/^(the|a|an)\s+/i, '')
+        .replace(/[^\w\s]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+// Show message
+function showMessage(type, text) {
+    elements.messageBox.className = `message ${type} show`;
+    elements.messageBox.textContent = text;
+    
+    setTimeout(() => {
+        elements.messageBox.classList.remove('show');
+    }, 3000);
+}
+
+// Show stats modal
+function showStatsModal() {
+    elements.statsModal.classList.add('show');
+    updateStatsDisplay();
+}
+
+// Update stats display
+function updateStatsDisplay() {
+    elements.totalGames.textContent = state.stats.gamesPlayed;
+    
+    const winRate = state.stats.gamesPlayed > 0 
+        ? Math.round((state.stats.gamesWon / state.stats.gamesPlayed) * 100)
+        : 0;
+    elements.winRate.textContent = `${winRate}%`;
+    
+    elements.currentStreak.textContent = state.stats.currentStreak;
+    elements.maxStreak.textContent = state.stats.maxStreak;
+    
+    // Distribution bars
+    elements.distributionBars.innerHTML = '';
+    const maxCount = Math.max(...state.stats.guessDistribution, 1);
+    
+    state.stats.guessDistribution.forEach((count, index) => {
+        const barDiv = document.createElement('div');
+        barDiv.className = 'distribution-bar';
+        
+        const width = (count / maxCount) * 100;
+        
+        barDiv.innerHTML = `
+            <div class="bar-label">${index + 1}</div>
+            <div class="bar-container">
+                <div class="bar-fill" style="width: ${width}%">
+                    ${count > 0 ? `<span class="bar-count">${count}</span>` : ''}
+                </div>
+            </div>
+        `;
+        elements.distributionBars.appendChild(barDiv);
+    });
+}
+
+// Show results modal
+function showResultsModal() {
+    elements.resultsModal.classList.add('show');
+    
+    if (state.won) {
+        elements.resultsTitle.textContent = '🎉 Congratulations!';
+    } else {
+        elements.resultsTitle.textContent = 'Game Over';
+    }
+    
+    elements.movieTitle.textContent = state.todayMovie.title;
+    elements.movieDetails.textContent = `${state.todayMovie.decade} • ${capitalize(state.todayMovie.genre)}`;
+    elements.attemptsUsed.textContent = state.attempts;
+    elements.actorsRevealed.textContent = `${state.revealedActors}/${state.todayMovie.cast.length}`;
+}
+
+// Share results
+function shareResults() {
+    const emoji = state.won ? '✅' : '❌';
+    const attemptsText = state.won ? state.attempts : 'X';
+    const text = `CastGuessr ${getDateString()}
+${emoji} ${attemptsText}/${state.maxAttempts} attempts
+🎬 ${state.revealedActors}/${state.todayMovie.cast.length} actors revealed`;
+    
+    if (navigator.share) {
+        navigator.share({
+            text: text
+        }).catch(() => {
+            copyToClipboard(text);
+        });
+    } else {
+        copyToClipboard(text);
+    }
+}
+
+// Copy to clipboard
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        elements.shareBtn.textContent = 'Copied!';
+        setTimeout(() => {
+            elements.shareBtn.textContent = 'Share Results';
+        }, 2000);
+    });
+}
+
+// Update countdown timer
+function updateCountdown() {
+    const now = new Date();
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(0, 0, 0, 0);
+    
+    const diff = tomorrow - now;
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+    
+    const timeString = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    
+    if (elements.countdown) elements.countdown.textContent = timeString;
+    if (elements.countdown2) elements.countdown2.textContent = timeString;
+}
+
+// Save game state
+function saveGame() {
+    const gameState = {
+        revealedActors: state.revealedActors,
+        attempts: state.attempts,
+        gameComplete: state.gameComplete,
+        won: state.won
+    };
+    
+    localStorage.setItem('castguessr_gameState', JSON.stringify(gameState));
+    localStorage.setItem('castguessr_lastPlayed', getDateString());
+}
+
+// Load saved game
+function loadSavedGame() {
+    const saved = localStorage.getItem('castguessr_gameState');
+    if (saved) {
+        const gameState = JSON.parse(saved);
+        state.revealedActors = gameState.revealedActors;
+        state.attempts = gameState.attempts;
+        state.gameComplete = gameState.gameComplete;
+        state.won = gameState.won;
+        
+        if (state.gameComplete) {
+            elements.guessInput.disabled = true;
+            elements.submitBtn.disabled = true;
+            elements.revealBtn.disabled = true;
+        }
+    }
+}
+
+// Save stats
+function saveStats() {
+    localStorage.setItem('castguessr_stats', JSON.stringify(state.stats));
+}
+
+// Load stats
+function loadStats() {
+    const saved = localStorage.getItem('castguessr_stats');
+    if (saved) {
+        state.stats = JSON.parse(saved);
+    }
+}
+
+// Capitalize first letter
+function capitalize(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+// Wait for DOM and check if data is loaded
+function startApp() {
+    
+    if (typeof MOVIES_DATA === 'undefined') {
+        setTimeout(startApp, 100);
+        return;
+    }
+    
+    init();
+}
+
+// Start the app when everything is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startApp);
+} else {
+    startApp();
+}
+
+    </script>
+</body>
+</html>
